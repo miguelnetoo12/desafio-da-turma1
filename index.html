@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desafio da Turma — Quiz de Campainha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= SETUP ================= -->
+<section id="setup" class="screen active">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1>Desafio da <span>Turma</span></h1>
+        <p>Quiz de campainha para a sala: quem apertar primeiro responde. Acertou, ganha pontos (e bônus por rapidez). Errou, a vez passa para os outros.</p>
+      </div>
+      <div class="bell" aria-hidden="true">🔔</div>
+    </div>
+
+    <div class="steps">
+      <div class="step-card"><b>1</b><div>A pergunta aparece e todo mundo tem <strong>3 segundos</strong> para ler.</div></div>
+      <div class="step-card"><b>2</b><div>A campainha libera: aperte <strong>a sua tecla</strong> (ou o seu botão na tela) antes de todos.</div></div>
+      <div class="step-card"><b>3</b><div>Quem apertou primeiro escolhe a resposta com as teclas <strong>1 a 4</strong> (ou clicando).</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Jogadores ou equipes <small id="playerCount"></small></h2>
+        <div id="playerList"></div>
+        <button class="btn" id="addPlayer" style="margin-top:6px">+ Adicionar jogador</button>
+        <p class="hint">Clique na tecla de um jogador e aperte outra para trocar. As teclas 1–4 ficam reservadas para as respostas. Em tablet ou lousa digital, cada jogador pode tocar no próprio botão.</p>
+      </div>
+
+      <div class="card">
+        <h2>Configurações</h2>
+        <div class="field">
+          <span class="l">Perguntas</span>
+          <div class="seg" id="sourceSeg">
+            <button data-v="banco">Banco de perguntas</button>
+            <button data-v="custom">Minhas perguntas</button>
+          </div>
+        </div>
+        <div class="field" id="catField">
+          <span class="l">Categorias — escolha uma ou mais</span>
+          <div class="seg" id="catSeg"></div>
+          <p class="hint" id="catInfo"></p>
+        </div>
+        <div class="field" id="levelField">
+          <span class="l">Nível das contas</span>
+          <div class="seg" id="levelSeg">
+            <button data-v="medio">Médio</button>
+            <button data-v="dificil">Difícil</button>
+            <button data-v="muito">Muito difícil</button>
+          </div>
+        </div>
+        <div class="row2 field">
+          <div>
+            <span class="l" style="display:block;color:var(--muted);font-size:12.5px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em">Rodadas</span>
+            <select id="rounds" aria-label="Número de rodadas">
+              <option value="5">5 perguntas</option><option value="10">10 perguntas</option>
+              <option value="15">15 perguntas</option><option value="20">20 perguntas</option>
+              <option value="30">30 perguntas</option>
+            </select>
+          </div>
+          <div>
+            <span class="l" style="display:block;color:var(--muted);font-size:12.5px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em">Tempo por pergunta</span>
+            <select id="time" aria-label="Tempo por pergunta">
+              <option value="10">10 segundos</option><option value="15">15 segundos</option>
+              <option value="20">20 segundos</option><option value="30">30 segundos</option>
+              <option value="45">45 segundos</option>
+            </select>
+          </div>
+        </div>
+        <div class="rules">
+          <span>✅ Acerto: <b>+100</b> pontos</span>
+          <span>⚡ Rapidez: até <b>+50</b> (quanto antes apertar, mais ganha)</span>
+          <span>🔥 Sequência de 3+ acertos: <b>+25</b> por acerto</span>
+          <span>🤷 Errou? <b>Não perde ponto</b> — só passa a vez para os outros.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="customCard">
+      <h2>Minhas perguntas <small id="customStatus"></small></h2>
+      <textarea id="customText" spellcheck="false" aria-label="Perguntas personalizadas"></textarea>
+      <p class="hint">Uma pergunta por linha: <strong>pergunta ; resposta certa ; erradas…</strong> (de 1 a 3 erradas). Pode separar com <strong>;</strong> ou <strong>|</strong>. As alternativas são embaralhadas no jogo. Fica salvo neste navegador.</p>
+    </div>
+
+    <div class="start-bar">
+      <button class="btn primary big" id="startBtn">Começar o desafio!</button>
+      <span id="setupErr" class="err" role="alert"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GAME ================= -->
+<section id="game" class="screen">
+  <div class="topbar">
+    <div class="logo">Desafio da <span>Turma</span></div>
+    <button class="icon-btn" id="soundBtn" title="Som"></button>
+    <button class="icon-btn" id="fsBtn" title="Tela cheia">⛶ Tela cheia</button>
+    <button class="icon-btn" id="pauseBtn" title="Pausar (Esc)">❚❚ Pausar</button>
+  </div>
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="stage-top">
+        <span class="pill" id="qCounter"></span>
+        <span class="pill" id="qSource"></span>
+        <span class="time" id="timeNum"></span>
+      </div>
+      <div class="timerbar"><i id="timerFill"></i></div>
+      <div class="qtext" id="qText"></div>
+      <div class="banner" id="banner"></div>
+      <div class="options" id="options"></div>
+      <div class="stage-foot" id="stageFoot"></div>
+      <div id="countWrap"></div>
+    </div>
+    <aside class="board" id="board" aria-live="polite"></aside>
+  </div>
+  <div class="pads" id="pads"></div>
+</section>
+
+<!-- ================= FINAL ================= -->
+<section id="final" class="screen">
+  <div class="wrap">
+    <div class="pill" style="display:inline-block">Fim de jogo</div>
+    <h1 id="winnerTitle"></h1>
+    <div class="muted" id="winnerSub"></div>
+    <div class="podium" id="podium"></div>
+    <div class="awards" id="awards"></div>
+    <div class="ranking" id="ranking"></div>
+    <div class="final-actions">
+      <button class="btn primary big" id="againBtn">Jogar de novo</button>
+      <button class="btn" id="setupBtn">Mudar jogadores ou perguntas</button>
+    </div>
+  </div>
+</section>
+
+<div class="overlay" id="pauseOverlay">
+  <div class="modal">
+    <h2>Jogo pausado</h2>
+    <button class="btn primary" id="resumeBtn">Continuar</button>
+    <button class="btn" id="skipBtn">Pular esta pergunta</button>
+    <button class="btn" id="endBtn">Encerrar e ver o pódio</button>
+    <button class="btn" id="quitBtn">Voltar à configuração</button>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script src="script.js"></script>
+</body>
+</html>
